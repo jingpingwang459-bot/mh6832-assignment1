@@ -1,0 +1,136 @@
+% Report for MH6832 Assignment 1, based on the provided template.
+% Written in the author's own report style (plain, fact-then-verdict structure).
+\documentclass[a4paper,10pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[a4paper,margin=0.88in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,xcolor}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={MH6832 Assignment 1: Portfolio optimization in a binomial market (Report)}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2pt}
+\renewcommand{\arraystretch}{1.15}
+\newcommand{\sectiontitle}[1]{\par\addvspace{7pt}{\large\bfseries #1}\par\nobreak}
+\newcommand{\plotresult}[2]{%
+  \par\IfFileExists{#1}{%
+    \begin{center}
+      \includegraphics[width=.8\linewidth,height=.155\textheight,keepaspectratio]{#1}%
+    \end{center}%
+  }{[Insert figure]\enspace}#2\par}
+\begin{document}
+\begin{center}
+  {\Large\bfseries Portfolio optimization in a binomial market}\par
+\end{center}
+
+\textbf{Full name}\quad Wang Jingping\hfill
+\textbf{Matriculation number}\quad G2607504J
+
+\sectiontitle{Market and wealth grid}
+The market has $d=10$ stocks. Each week, stock $i$ earns the simple return
+$r_i^+ = 0.02+0.02(i-1)$ (from $+2\%$ to $+20\%$) with probability
+$p_i = 0.45+0.02(i-1)$ (pairwise distinct, $0.45$ to $0.63$), and earns
+$r_i^- = -(0.15+0.006(i-1))$ (from $-15\%$ to $-20.4\%$) otherwise. The
+returns are independent across stocks and weeks. The expected weekly drift
+rises from $-7.35\%$ for stock 1 to $+5.05\%$ for stock 10, but the
+volatility also rises, so a higher expected return always comes with more
+risk. The wealth grid is $G=\{20,21,\ldots,31\}$ with $L=20 < x_0=26 < H=32$.
+Because the grid is in whole dollars, the projection is
+$\Phi_G(y)=\lfloor y\rfloor$ on $[L,H)$, and Low and High are absorbing.
+The menu $D$ holds eight portfolios $P1$--$P8$ with invested budgets
+$12,12,15,18,18,22,25,28$, from defensive to aggressive mixes, and
+$\min_a b(a)=12\le L$.
+
+Both $P1$ (defensive) and $P2$ (aggressive) are feasible at $x_0$. $P2$ has a
+higher expected weekly gain ($E[P2\cdot Z]=+0.12$ vs $-0.80$ for $P1$) but
+also a higher variance ($0.77$ vs $0.45$), so buying the higher return costs
+more risk. This is the required mean-variance trade-off. Preferences are
+$U_\alpha(y)=1-e^{-\alpha y}$ with $\alpha=0.05$ and weekly discount
+$\gamma=0.95$, the same across all three tasks. High is reachable from $x_0$
+with positive probability: an aggressive portfolio such as $P5$ or $P7$ can
+cross $H=32$ within two or three good weeks. Episodes also end quickly,
+because the cheapest portfolio loses at least $1.85$ in an all-down week, so
+six consecutive all-down weeks force the wealth below $L$. Pilot runs give
+mean episode lengths of $19$--$22$ weeks. Note that the reward is the
+cumulative utility of every trade, so surviving inside $[L,H)$ earns reward
+every week (this matters in Task 3). In summary, the market satisfies all
+the design requirements of the brief.
+
+\sectiontitle{Task 1. Value iteration}
+Value iteration starts from $v_0=0$. Each sweep updates
+$v_{k+1}(x)=\max_{a\in A(x)}E_Z[U_\alpha(y)+\gamma v_k(\Phi_G(y))]$,
+$y=x+a\cdot Z$, using the exact enumeration of all $2^{10}=1024$ outcomes,
+and terminal values stay at zero. The stopping tolerance is $\eta=10^{-10}$,
+which is reached after $279$ sweeps. Figure 1 shows $v_k(x_0)$ against the
+sweep number $k$. The final value is $v^*(26)=9.8398$, and the greedy
+portfolio at $x_0$ is $P5$.
+\plotresult{value_iteration.pdf}{\textbf{Figure 1.} $v_k(x_0)$ versus sweep $k$. Final value at $x_0$ $v^*(26)=9.8398$\quad Selected portfolio $P5$}
+
+\sectiontitle{Task 2. Policy iteration}
+The initial policy is the cheapest defensive portfolio $P1$ at every state.
+Policy evaluation solves $v=c+\gamma Tv$ exactly (dense linear solve,
+residual $<10^{-12}$). Improvement is greedy, with the tie rule ``keep the
+current portfolio when it is within $10^{-12}$ of the best''. The iteration
+stops when the policy no longer changes, which takes $3$ improvement rounds.
+Figure 2 shows $v_{\pi_j}(x_0)$ against the policy round $j$, and Table 1
+shows the portfolio choices at three wealth levels.
+\plotresult{policy_iteration.pdf}{\textbf{Figure 2.} $v_{\pi_j}(x_0)$ versus policy round $j$.}
+\textbf{Table 1.} Portfolio choices at selected wealth levels.
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Wealth & Initial portfolio & After first improvement & Final portfolio\\
+\midrule
+$20$ & $P1$ & $P5$ & $P5$\\
+$26$ & $P1$ & $P5$ & $P5$\\
+$31$ & $P1$ & $P3$ & $P1$\\
+\bottomrule
+\end{tabular}
+\end{center}
+At the converged accuracy, $\max_x|v_{\mathrm{PI}}(x)-v_{\mathrm{VI}}(x)|
+=1.1\times10^{-9}$, which is consistent with $\eta=10^{-10}$, and no ties
+caused different choices between the two methods. The interesting state is
+$x=31$: the first improvement picks the balanced $P3$, but the final policy
+goes back to the defensive $P1$, whose small upside ($\max y = 31.36 < 32$)
+can never reach the upper exit. In summary, the two methods agree on the
+optimal value and the optimal policy.
+
+\sectiontitle{Task 3. First-visit Monte Carlo control}
+Three runs are trained for $20{,}000$ episodes with $\hat q_0=0$ and the
+fixed tie rule ``lowest menu index wins ties''. One run uses exploring
+starts: $(X_0,A_0)$ is drawn uniform over all feasible pairs, and the current
+greedy policy is followed afterwards. The other two runs are on-policy
+$\varepsilon$-greedy with fixed rates $\varepsilon=0.10$ and
+$\varepsilon=0.30$. They start at $x_0$ and keep exploring. The seeds are
+\texttt{numpy.default\_rng([20261206, run])} for training and
+\texttt{[20261206, 99]} for evaluation. After each episode, first-visit
+discounted returns update the sample means and the policy improves at the
+visited states. The frozen policies are evaluated exactly under the known
+law from $x_0$, using the greedy policy for exploring starts and the actual
+$\varepsilon$-greedy policy otherwise. $v^*(x_0)=9.8398$ is solved exactly
+under the known law and equals the Task 2 value to $10^{-9}$.
+\plotresult{exploration_sensitivity.pdf}{\textbf{Figure 3.} Optimality gap $v^*(x_0)-v_{\pi_n}(x_0)$ after $n$ training episodes. The greedy portfolio at $x_0$ moves $P6\!\to\!P7$ (exploring starts), $P5\!\to\!P2$ ($\varepsilon=0.10$) and stays $P2$ ($\varepsilon=0.30$). The $\varepsilon$-greedy curves are evaluated with exploration still on, so they stop improving at a level that grows with $\varepsilon$ (gap $\approx1.15$ for $\varepsilon=0.10$ and $\approx1.88$ for $\varepsilon=0.30$ at $n=20{,}000$). The exploring-starts curve keeps improving ($5.2\to\approx1.0$), with some Monte Carlo noise near the end. In conclusion, exploration is costly, and the cost grows with $\varepsilon$.}
+\textbf{Table 2.} Exit outcomes from $x_0$ ($N=50{,}000$ fresh episodes per final policy).
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Policy & Fraction $Y_\tau<L$ & Fraction $Y_\tau\ge H$ & Mean $\tau$ (weeks)\\
+\midrule
+Greedy after exploring starts & $1.000$ & $0.000$ & $23.9$\\
+$\varepsilon$-greedy ($\varepsilon=0.10$) & $0.999$ & $0.001$ & $23.6$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Table 2 shows that both final policies almost never take the upper exit.
+They use aggressive portfolios ($P5$/$P7$) in the middle of the grid to push
+wealth into the high-utility band below $H$, and then hold the defensive
+$P1$ near the top, whose upside cannot cross $H=32$. Reaching High would end
+the episode and stop a reward stream worth about $0.79$ per week, so staying
+below the ceiling is the better choice. This is the effect the brief mentions:
+because the reward is the cumulative weekly utility, a longer episode below
+the ceiling can be preferred to an early upper exit. At the same time, the
+aggressive choice carries deep weekly downside ($|r^-|\ge15\%$), so the
+episodes still end at the low exit after about $24$ weeks on average.
+
+\sectiontitle{Remark}
+None.
+
+\end{document}

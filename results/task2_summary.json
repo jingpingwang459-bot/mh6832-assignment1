@@ -1,0 +1,63 @@
+{
+  "n_improvement_rounds": 3,
+  "v_trace_x0": [
+    3.3194537437405693,
+    9.756856307430336,
+    9.838322805475912,
+    9.839813596738972
+  ],
+  "v_pi_final_x0": 9.839813596738972,
+  "initial_policy": "P1 (defensive, cheapest) at every state",
+  "evaluation_method": "exact linear solve of v = c + gamma*T v (residual < 1e-12)",
+  "tie_rule": "keep current portfolio within 1e-12 of the best",
+  "table1": [
+    {
+      "wealth": 20.0,
+      "initial": "P1",
+      "after_first_improvement": "P5",
+      "final": "P5"
+    },
+    {
+      "wealth": 26.0,
+      "initial": "P1",
+      "after_first_improvement": "P5",
+      "final": "P5"
+    },
+    {
+      "wealth": 31.0,
+      "initial": "P1",
+      "after_first_improvement": "P3",
+      "final": "P1"
+    }
+  ],
+  "max_abs_diff_vs_task1": 1.057575360619012e-09,
+  "tie_differences": [],
+  "final_policy_grid": [
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    1,
+    0
+  ],
+  "v_final_grid": [
+    3.057821149568223,
+    4.412136938828102,
+    5.7864031075248095,
+    7.017911133759892,
+    8.093494323295145,
+    9.027815554088603,
+    9.839813596738972,
+    10.531110926879098,
+    11.107508605481295,
+    11.548034949398419,
+    11.891785600895599,
+    11.942969565696561
+  ]
+}
